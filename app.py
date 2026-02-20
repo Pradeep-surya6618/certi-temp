@@ -344,93 +344,114 @@ def main():
     with st.expander("Preview Excel data"):
         st.dataframe(df.head(10), use_container_width=True)
 
-    # ── Step 2 — Map Columns ──────────────────────────────────────────────
-    st.header("Step 2 — Map Columns")
     cols = list(df.columns)
-    mc1, mc2 = st.columns(2)
-    with mc1:
-        name_col = st.selectbox(
-            "Name column",
-            cols,
+
+    # ── Step 2 — Position & Preview ───────────────────────────────────────
+    st.header("Step 2 — Position Fields & Preview")
+
+    # Golden line Y — single slider to align both Name and Dept
+    golden_y = st.slider(
+        "Golden line Y position (where Name & Dept are placed)",
+        0, H, int(H * 0.68), key="golden_y_v3",
+    )
+
+    max_fs = max(500, H // 5)
+
+    # --- Field 1: Name ---
+    st.subheader("Name field")
+    nc1, nc2 = st.columns(2)
+    with nc1:
+        name_column = st.selectbox(
+            "Excel column for Name", cols,
             index=cols.index(_guess(["name", "student"], cols)),
+            key="name_col_v3",
         )
-    with mc2:
-        dept_col = st.selectbox(
-            "Department column",
-            cols,
-            index=cols.index(_guess(["department", "dept", "branch", "course"], cols)),
-        )
-    if name_col == dept_col:
-        st.warning("Name and Department should map to different columns.")
-
-    # ── Step 3 — Position & Preview ───────────────────────────────────────
-    st.header("Step 3 — Position Fields & Preview")
-
-    n_fields = st.number_input("Number of text fields", 1, 10, 2)
-    tabs = st.tabs([f"Field {i + 1}" for i in range(n_fields)])
+        name_fs = st.slider("Name font size", 10, max_fs, 400, key="name_fs_v3")
+    with nc2:
+        name_font = st.selectbox("Name font", font_names, index=0, key="name_font_v3")
+        name_color = st.color_picker("Name color", "#000000", key="name_clr_v3")
+    name_mw = st.slider(
+        "Name max width (auto-shrinks long names)",
+        100, W, int(W * 0.40), key="name_mw_v3",
+    )
+    with st.expander("Advanced name positioning"):
+        name_x = st.slider("Name X", 0, W, int(W * 0.30), key="name_x_v3")
+        name_y_offset = st.slider("Name Y offset from golden line", -500, 500, 0, key="name_yoff_v3")
+        name_align = st.selectbox("Name alignment", ["center", "left", "right"], key="name_al_v3")
 
     fields: list[dict] = []
-    for i, tab in enumerate(tabs):
-        with tab:
-            # Defaults: Field 1 = Name (GreatVibes), Field 2 = Dept (Aloevera)
-            defaults = {
-                0: ("Name", name_col, W // 2, int(H * 0.42), 70, "GreatVibes"),
-                1: ("Department", dept_col, W // 2, int(H * 0.55), 45, "Aloevera-Light"),
-            }
-            lbl_d, col_d, x_d, y_d, fs_d, font_d = defaults.get(
-                i, (f"Field {i + 1}", cols[0], W // 2, int(H * 0.5), 40, "Aloevera-Light")
-            )
+    fields.append(dict(
+        label="Name", column=name_column,
+        x=name_x, y=golden_y + name_y_offset,
+        font_size=name_fs, color=name_color,
+        alignment=name_align, font=name_font, max_width=name_mw,
+    ))
 
-            a, b = st.columns(2)
-            with a:
-                lbl = st.text_input("Label", lbl_d, key=f"lbl{i}")
-                column = st.selectbox(
-                    "Excel column",
-                    cols,
-                    index=cols.index(col_d) if col_d in cols else 0,
-                    key=f"col{i}",
-                )
-            with b:
-                font_choice = st.selectbox(
-                    "Font",
-                    font_names,
-                    index=font_names.index(font_d),
-                    key=f"font{i}",
-                )
-                align = st.selectbox(
-                    "Alignment",
-                    ["center", "left", "right"],
-                    key=f"al{i}",
-                )
-                color = st.color_picker("Text color", "#000000", key=f"clr{i}")
+    # --- Field 2: Department ---
+    st.subheader("Department / Class field")
+    dc1, dc2 = st.columns(2)
+    with dc1:
+        dept_column = st.selectbox(
+            "Excel column for Dept/Class", cols,
+            index=cols.index(_guess(["department", "dept", "class", "branch", "course"], cols)),
+            key="dept_col_v3",
+        )
+        dept_fs = st.slider("Dept font size", 10, max_fs, 235, key="dept_fs_v3")
+    with dc2:
+        dept_font = st.selectbox(
+            "Dept font", font_names,
+            index=font_names.index("Aloevera-Light"),
+            key="dept_font_v3",
+        )
+        dept_color = st.color_picker("Dept color", "#000000", key="dept_clr_v3")
+    dept_mw = st.slider(
+        "Dept max width", 100, W, int(W * 0.20), key="dept_mw_v3",
+    )
+    with st.expander("Advanced dept positioning"):
+        dept_x = st.slider("Dept X", 0, W, int(W * 0.45), key="dept_x_v3")
+        dept_y_offset = st.slider("Dept Y offset from golden line", -500, 500, 0, key="dept_yoff_v3")
+        dept_align = st.selectbox("Dept alignment", ["center", "left", "right"], key="dept_al_v3")
 
-            max_fs = max(500, H // 5)  # scale with template resolution
-            cx, cy, cfs = st.columns(3)
-            with cx:
-                x = st.slider("X position", 0, W, x_d, key=f"x{i}")
-            with cy:
-                y = st.slider("Y position", 0, H, y_d, key=f"y{i}")
-            with cfs:
-                fs = st.slider("Font size", 10, max_fs, fs_d, key=f"fs{i}")
+    fields.append(dict(
+        label="Department", column=dept_column,
+        x=dept_x, y=golden_y + dept_y_offset,
+        font_size=dept_fs, color=dept_color,
+        alignment=dept_align, font=dept_font, max_width=dept_mw,
+    ))
 
-            max_w = st.slider(
-                "Max text width (decrease to constrain long names)",
-                100, W, W, key=f"mw{i}",
-            )
+    name_col = name_column
+    dept_col = dept_column
 
-            fields.append(
-                dict(
-                    label=lbl,
-                    column=column,
-                    x=x,
-                    y=y,
-                    font_size=fs,
-                    color=color,
-                    alignment=align,
-                    font=font_choice,
-                    max_width=max_w,
-                )
-            )
+    if name_col == dept_col:
+        st.warning("Name and Department are mapped to the same column.")
+
+    # --- Extra fields (optional) ---
+    n_extra = st.number_input("Extra text fields", 0, 8, 0, key="n_extra_v3")
+    if n_extra > 0:
+        extra_tabs = st.tabs([f"Extra {i + 1}" for i in range(n_extra)])
+        for i, tab in enumerate(extra_tabs):
+            with tab:
+                ea, eb = st.columns(2)
+                with ea:
+                    elbl = st.text_input("Label", f"Field {i + 3}", key=f"elbl_v3_{i}")
+                    ecol = st.selectbox("Column", cols, key=f"ecol_v3_{i}")
+                with eb:
+                    efont = st.selectbox("Font", font_names, key=f"efont_v3_{i}")
+                    ealign = st.selectbox("Alignment", ["center", "left", "right"], key=f"eal_v3_{i}")
+                    ecolor = st.color_picker("Color", "#000000", key=f"eclr_v3_{i}")
+                ecx, ecy, ecfs = st.columns(3)
+                with ecx:
+                    ex = st.slider("X", 0, W, W // 2, key=f"ex_v3_{i}")
+                with ecy:
+                    ey = st.slider("Y", 0, H, int(H * 0.5), key=f"ey_v3_{i}")
+                with ecfs:
+                    efs = st.slider("Font size", 10, max_fs, 40, key=f"efs_v3_{i}")
+                emw = st.slider("Max width", 100, W, W, key=f"emw_v3_{i}")
+                fields.append(dict(
+                    label=elbl, column=ecol, x=ex, y=ey,
+                    font_size=efs, color=ecolor, alignment=ealign,
+                    font=efont, max_width=emw,
+                ))
 
     # Live preview
     st.subheader("Live Preview")
@@ -452,72 +473,123 @@ def main():
     # ── Step 4 — Per-Student Adjustments ──────────────────────────────────
     st.header("Step 4 — Per-Student Adjustments")
     st.caption(
-        "Edit **X, Y, Font Size, Max Width** per student. "
-        "Values start with the global defaults from Step 3. "
-        "Changes override that student only."
+        "Edit **X, Y, Font Size, Max Width** per student for Name and Department. "
+        "Values start with the global defaults from Step 3."
     )
 
     name_field = next((f for f in fields if f["label"] == "Name"), None)
+    dept_field = next((f for f in fields if f["label"] == "Department"), None)
+
     if not name_field:
         st.warning("No field labelled **Name** found — add one in Step 3.")
     else:
-        default_x = int(name_field["x"])
-        default_y = int(name_field["y"])
-        default_fs = int(name_field["font_size"])
-        default_mw = int(name_field.get("max_width", W))
+        n_def = {
+            "x": int(name_field["x"]),
+            "y": int(name_field["y"]),
+            "fs": int(name_field["font_size"]),
+            "mw": int(name_field.get("max_width", W)),
+        }
+        d_def = None
+        if dept_field:
+            d_def = {
+                "x": int(dept_field["x"]),
+                "y": int(dept_field["y"]),
+                "fs": int(dept_field["font_size"]),
+                "mw": int(dept_field.get("max_width", W)),
+            }
 
-        edit_data = []
+        # --- Name table ---
+        st.subheader("Name adjustments")
+        name_edit_data = []
         for idx, (_, row) in enumerate(df.iterrows()):
             name_val = str(row.get(name_col, "")).strip()
-            existing = all_overrides.get(idx, {}).get("Name", {})
-            edit_data.append({
+            ex = all_overrides.get(idx, {}).get("Name", {})
+            name_edit_data.append({
                 "Row": idx + 1,
                 "Name": name_val,
-                "X": int(existing.get("x", default_x)),
-                "Y": int(existing.get("y", default_y)),
-                "Font Size": int(existing.get("font_size", default_fs)),
-                "Max Width": int(existing.get("max_width", default_mw)),
+                "X": int(ex.get("x", n_def["x"])),
+                "Y": int(ex.get("y", n_def["y"])),
+                "Font Size": int(ex.get("font_size", n_def["fs"])),
+                "Max Width": int(ex.get("max_width", n_def["mw"])),
             })
 
-        edit_df = pd.DataFrame(edit_data)
-        edited = st.data_editor(
-            edit_df,
+        name_edited = st.data_editor(
+            pd.DataFrame(name_edit_data),
             column_config={
                 "Row": st.column_config.NumberColumn(disabled=True),
                 "Name": st.column_config.TextColumn(disabled=True),
-                "X": st.column_config.NumberColumn(
-                    min_value=0, max_value=W, step=10,
-                ),
-                "Y": st.column_config.NumberColumn(
-                    min_value=0, max_value=H, step=10,
-                ),
-                "Font Size": st.column_config.NumberColumn(
-                    min_value=10, max_value=max(500, H // 5), step=5,
-                ),
-                "Max Width": st.column_config.NumberColumn(
-                    min_value=100, max_value=W, step=10,
-                ),
+                "X": st.column_config.NumberColumn(min_value=0, max_value=W, step=10),
+                "Y": st.column_config.NumberColumn(min_value=0, max_value=H, step=10),
+                "Font Size": st.column_config.NumberColumn(min_value=10, max_value=max(500, H // 5), step=5),
+                "Max Width": st.column_config.NumberColumn(min_value=100, max_value=W, step=10),
             },
             use_container_width=True,
             hide_index=True,
             key="name_editor",
         )
 
-        # Save overrides back to session state
+        # --- Department table ---
+        if d_def:
+            st.subheader("Department adjustments")
+            dept_edit_data = []
+            for idx, (_, row) in enumerate(df.iterrows()):
+                dept_val = str(row.get(dept_col, "")).strip()
+                ex = all_overrides.get(idx, {}).get("Department", {})
+                dept_edit_data.append({
+                    "Row": idx + 1,
+                    "Department": dept_val,
+                    "X": int(ex.get("x", d_def["x"])),
+                    "Y": int(ex.get("y", d_def["y"])),
+                    "Font Size": int(ex.get("font_size", d_def["fs"])),
+                    "Max Width": int(ex.get("max_width", d_def["mw"])),
+                })
+
+            dept_edited = st.data_editor(
+                pd.DataFrame(dept_edit_data),
+                column_config={
+                    "Row": st.column_config.NumberColumn(disabled=True),
+                    "Department": st.column_config.TextColumn(disabled=True),
+                    "X": st.column_config.NumberColumn(min_value=0, max_value=W, step=10),
+                    "Y": st.column_config.NumberColumn(min_value=0, max_value=H, step=10),
+                    "Font Size": st.column_config.NumberColumn(min_value=10, max_value=max(500, H // 5), step=5),
+                    "Max Width": st.column_config.NumberColumn(min_value=100, max_value=W, step=10),
+                },
+                use_container_width=True,
+                hide_index=True,
+                key="dept_editor",
+            )
+
+        # Save all overrides back to session state
         new_overrides = {}
-        for _, erow in edited.iterrows():
+        for _, erow in name_edited.iterrows():
             idx = int(erow["Row"]) - 1
             ov = {}
-            if int(erow["X"]) != default_x:
+            if int(erow["X"]) != n_def["x"]:
                 ov["x"] = int(erow["X"])
-            if int(erow["Y"]) != default_y:
+            if int(erow["Y"]) != n_def["y"]:
                 ov["y"] = int(erow["Y"])
-            if int(erow["Font Size"]) != default_fs:
+            if int(erow["Font Size"]) != n_def["fs"]:
                 ov["font_size"] = int(erow["Font Size"])
-            if int(erow["Max Width"]) != default_mw:
+            if int(erow["Max Width"]) != n_def["mw"]:
                 ov["max_width"] = int(erow["Max Width"])
             if ov:
-                new_overrides[idx] = {"Name": ov}
+                new_overrides.setdefault(idx, {})["Name"] = ov
+
+        if d_def:
+            for _, erow in dept_edited.iterrows():
+                idx = int(erow["Row"]) - 1
+                ov = {}
+                if int(erow["X"]) != d_def["x"]:
+                    ov["x"] = int(erow["X"])
+                if int(erow["Y"]) != d_def["y"]:
+                    ov["y"] = int(erow["Y"])
+                if int(erow["Font Size"]) != d_def["fs"]:
+                    ov["font_size"] = int(erow["Font Size"])
+                if int(erow["Max Width"]) != d_def["mw"]:
+                    ov["max_width"] = int(erow["Max Width"])
+                if ov:
+                    new_overrides.setdefault(idx, {})["Department"] = ov
+
         st.session_state.row_overrides = new_overrides
 
         if new_overrides:
