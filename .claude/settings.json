@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "additionalDirectories": [
+      "D:\\Rps-Projects\\others\\certi"
+    ],
+    "allow": [
+      "Bash(pip install:*)"
+    ]
+  }
+}
